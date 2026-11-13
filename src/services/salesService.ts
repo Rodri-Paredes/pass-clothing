@@ -30,9 +30,10 @@ export class SalesService {
       throw new Error('Hay productos en borrador u ocultos. Publica los productos antes de venderlos.');
     }
 
-    // v2 calcula subtotal y total en PostgreSQL, valida sesión, sucursal,
-    // cliente, stock y pago mixto. El frontend nunca actualiza stock.
-    const { data: rpcResult, error: rpcErr } = await supabase.rpc('create_sale_atomic_v2', {
+    // v3 calcula subtotal y total en PostgreSQL, valida sesión, sucursal,
+    // cliente, stock y pago mixto, y acredita puntos cuando hay cliente.
+    // El frontend nunca actualiza stock ni el saldo de fidelidad.
+    const { data: rpcResult, error: rpcErr } = await supabase.rpc('create_sale_atomic_v3', {
       p_branch_id:       branchId,
       p_user_id:         userId,
       p_items:           items.map((i) => ({
