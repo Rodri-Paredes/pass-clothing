@@ -6,7 +6,7 @@ import Input from '../components/ui/Input';
 import { useAuthStore } from '../store/authStore';
 import { useSalesStore } from '../store/salesStore';
 import { cashClosureService } from '../services/cashClosureService';
-import type { DailyReport } from '../lib/types';
+import type { DailyReport, Sale } from '../lib/types';
 import { useToastStore } from '../store/toastStore';
 import { fmtMoney } from '../lib/formatters';
 
@@ -1510,6 +1510,22 @@ const loadTotals = async () => {
   );
 };
 
+const paymentMethodForReport = (sale: Pick<Sale, 'payment_type' | 'payment_details'>) => {
+  if (sale.payment_type !== 'MIXTO') {
+    return sale.payment_type.charAt(0) + sale.payment_type.slice(1).toLowerCase();
+  }
+
+  const details = sale.payment_details || {};
+  const parts = [
+    ['Efectivo', details.efectivo],
+    ['QR', details.qr],
+    ['Tarjeta', details.tarjeta],
+  ].filter(([, amount]) => Number(amount || 0) > 0)
+    .map(([label, amount]) => `${label} Bs. ${Number(amount).toFixed(2)}`);
+
+  return parts.length ? `Mixto: ${parts.join(' + ')}` : 'Mixto';
+};
+
 // Función para generar contenido de impresión
 const generatePrintContent = (report: DailyReport, branch: any, date: string, user: any) => {
   const formatCurrency = (amount: number) => {
@@ -1574,6 +1590,7 @@ const generatePrintContent = (report: DailyReport, branch: any, date: string, us
             <th>Venta #</th>
             <th>Vendedor</th>
             <th>Artículos</th>
+            <th>Método de pago</th>
             <th>Total</th>
           </tr>
         </thead>
@@ -1584,6 +1601,7 @@ const generatePrintContent = (report: DailyReport, branch: any, date: string, us
               <td>#${sale.id.slice(-8)}</td>
               <td>${sale.user?.name || 'N/A'}</td>
               <td>${sale.sale_items?.length || 0}</td>
+              <td>${paymentMethodForReport(sale)}</td>
               <td>${formatCurrency(sale.total)}</td>
             </tr>
           `).join('')}
@@ -1643,12 +1661,13 @@ const generateCSVContent = (report: DailyReport, meta?: { branchName?: string; d
   headLines.push(`Productos Vendidos,${report.totalItemsSold}`);
   headLines.push('');
 
-  const headers = ['Hora', 'Venta #', 'Vendedor', 'Artículos', 'Total'];
+  const headers = ['Hora', 'Venta #', 'Vendedor', 'Artículos', 'Método de pago', 'Total'];
   const rows = report.sales.map(sale => [
     new Date(sale.sale_date).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
     `#${sale.id.slice(-8)}`,
     sale.user?.name || 'N/A',
     sale.sale_items?.length || 0,
+    paymentMethodForReport(sale),
     sale.total.toFixed(2)
   ]);
 
