@@ -848,6 +848,9 @@ const loadTotals = async () => {
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                       Concepto
                     </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                      Método
+                    </th>
                     <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
                       Ingreso
                     </th>
@@ -869,6 +872,9 @@ const loadTotals = async () => {
                     </td>
                     <td className="px-6 py-4 text-sm font-medium text-gray-900">
                       Saldo Inicial
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-500">
+                      —
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right">
                       -
@@ -934,7 +940,7 @@ const loadTotals = async () => {
                     if (transactions.length === 0) {
                       return (
                         <tr>
-                          <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
+                          <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
                             <div className="flex flex-col items-center">
                               <DollarSign className="h-12 w-12 text-gray-300 mb-2" />
                               <p>No hay transacciones registradas para este día</p>
@@ -975,6 +981,17 @@ const loadTotals = async () => {
                             </div>
                           )}
                         </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          {transaction.type === 'sale' ? (
+                            <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-100">
+                              {paymentMethodForReport(transaction.data)}
+                            </span>
+                          ) : (
+                            <span className="inline-flex rounded-full bg-surface-100 px-2.5 py-1 text-xs font-medium text-surface-600 ring-1 ring-inset ring-surface-200">
+                              {transaction.data.payment_type ? paymentMethodForReport(transaction.data) : '—'}
+                            </span>
+                          )}
+                        </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right">
                           {transaction.type === 'sale' || transaction.type === 'income' ? (
                             <span className="text-green-600 font-semibold">
@@ -1009,6 +1026,9 @@ const loadTotals = async () => {
                     </td>
                     <td className="px-6 py-4 text-sm font-bold text-gray-900">
                       Saldo Final del Día
+                    </td>
+                    <td className="px-6 py-4 text-sm font-bold text-gray-500">
+                      —
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-green-600 text-right">
                       {formatCurrency(cashFlowData.totalSales + cashFlowData.totalIncomes)}
