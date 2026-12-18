@@ -2,6 +2,10 @@ import { create } from 'zustand';
 import type { Discount } from '../lib/types';
 import { discountService } from '../services/discountService';
 
+const ADVENT_EXPIRY = Date.parse('2026-12-23T04:00:00Z');
+let adventExpiryTimer: ReturnType<typeof setTimeout> | null = null;
+let refreshOnFocusBound = false;
+
 interface DiscountState {
   discounts: Discount[];
   isLoading: boolean;
@@ -61,6 +65,15 @@ export const useDiscountStore = create<DiscountState>((set, get) => ({
     try {
       const map = await discountService.getActiveDiscountsMap();
       set({ activeDiscountsMap: map });
+      if (typeof window !== 'undefined' && !refreshOnFocusBound) {
+        refreshOnFocusBound = true;
+        window.addEventListener('focus', () => { void get().loadActiveDiscountsMap(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) void get().loadActiveDiscountsMap(); });
+      }
+      const delay = ADVENT_EXPIRY - Date.now() + 1000;
+      if (adventExpiryTimer === null && delay > 0 && delay < 2147483647) {
+        adventExpiryTimer = setTimeout(() => { adventExpiryTimer = null; void get().loadActiveDiscountsMap(); }, delay);
+      }
     } catch (error: any) {
       console.error('Error loading active discounts map:', error);
     }
