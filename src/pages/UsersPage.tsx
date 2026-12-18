@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { createClient } from '@supabase/supabase-js';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
@@ -87,8 +88,11 @@ const UsersPage: React.FC = () => {
         setShowModal(false);
       }
     } else {
-      // Crear usuario usando signUp (registro normal)
-      const { data, error } = await supabase.auth.signUp({
+      // Una sesión separada conserva la sesión del administrador durante el alta.
+      const signupClient = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      });
+      const { data, error } = await signupClient.auth.signUp({
         email: form.email,
         password: form.password,
       });
@@ -100,7 +104,7 @@ const UsersPage: React.FC = () => {
       // Insertar el rol en la tabla users
       if (data.user) {
         const { error: insertError } = await supabase.from('users').insert([
-          { id: data.user.id, email: form.email, role: form.role }
+          { id: data.user.id, name: form.email.split('@')[0], email: form.email, role: form.role }
         ]);
         if (insertError) {
           setError('Usuario creado pero error al asignar rol: ' + insertError.message);
