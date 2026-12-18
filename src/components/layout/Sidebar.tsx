@@ -28,6 +28,7 @@ const NAV_MAIN = [
   { name: 'Productos',      href: '/products',     icon: Package,         adminOnly: false },
   { name: 'Drops',          href: '/drops',        icon: Star,            adminOnly: true  },
   { name: 'Descuentos',     href: '/discounts',    icon: Percent,         adminOnly: true  },
+  { name: 'GIFT CARDS', href: '/gift-cards', icon: Star, adminOnly: true },
   { name: 'Cierre de Caja', href: '/cash-closure', icon: BarChart3,       adminOnly: false },
 ];
 

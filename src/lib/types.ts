@@ -67,6 +67,7 @@ export interface Sale {
     efectivo?: number;
     qr?: number;
     tarjeta?: number;
+    gift_card?: number;
   };
   sale_date: string;
   created_at: string;

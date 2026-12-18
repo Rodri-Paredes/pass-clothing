@@ -12,6 +12,7 @@ import CashClosurePage from './pages/CashClosurePage';
 import UsersPage from './pages/UsersPage';
 import SettingsPage from './pages/SettingsPage';
 import DiscountsPage from './pages/DiscountsPage';
+import GiftCardRequestsPage from './pages/GiftCardRequestsPage';
 import HealthDashboardPage from './pages/HealthDashboardPage';
 import CustomersPage from './pages/CustomersPage';
 import SalesStatisticsPage from './pages/SalesStatisticsPage';
@@ -49,6 +50,7 @@ function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/drops" element={user?.role === 'admin' ? <DropsPage /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/gift-cards" element={user?.role === 'admin' ? <GiftCardRequestsPage /> : <Navigate to="/dashboard" replace />} />
           <Route path="/discounts" element={user?.role === 'admin' ? <DiscountsPage /> : <Navigate to="/dashboard" replace />} />
           <Route path="/sales" element={<SalesPage />} />
           <Route path="/customers" element={user?.role === 'admin' ? <CustomersPage /> : <Navigate to="/dashboard" replace />} />

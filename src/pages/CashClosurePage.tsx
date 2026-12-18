@@ -1179,6 +1179,9 @@ const loadTotals = async () => {
                         <p className="text-cyan-900 font-semibold">{formatCurrency(selectedSale.payment_details.qr)}</p>
                       </div>
                     )}
+                    {Number(selectedSale.payment_details.gift_card || 0) > 0 && (
+                      <div className="bg-purple-50 rounded-lg p-3"><span className="font-medium text-purple-800">Gift card</span><p className="text-purple-900 font-semibold">{formatCurrency(selectedSale.payment_details.gift_card || 0)}</p></div>
+                    )}
                     {selectedSale.payment_details.tarjeta > 0 && (
                       <div className="bg-pink-50 rounded-lg p-3">
                         <div className="flex items-center gap-2 mb-1">
@@ -1540,6 +1543,7 @@ const paymentMethodForReport = (sale: Pick<Sale, 'payment_type' | 'payment_detai
     ['Efectivo', details.efectivo],
     ['QR', details.qr],
     ['Tarjeta', details.tarjeta],
+    ['Gift card', details.gift_card],
   ].filter(([, amount]) => Number(amount || 0) > 0)
     .map(([label, amount]) => `${label} Bs. ${Number(amount).toFixed(2)}`);
 

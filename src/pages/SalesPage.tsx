@@ -18,6 +18,7 @@ import CreateCustomerModal from '../components/customers/CreateCustomerModal';
 import PosProductGrid from '../components/sales/PosProductGrid';
 import PosCheckoutPanel, { type PosCartItem } from '../components/sales/PosCheckoutPanel';
 import type { Customer, Product, ProductVariant, Sale } from '../lib/types';
+import { supabase } from '../lib/supabase';
 
 const SalesPage: React.FC = () => {
   const { sales, loadSalesByBranch, createSale, updatePaymentMethod } = useSalesStore();
@@ -35,6 +36,8 @@ const SalesPage: React.FC = () => {
   const [paymentType, setPaymentType] = useState<'QR' | 'EFECTIVO' | 'TARJETA' | 'MIXTO'>('EFECTIVO');
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
+  const [giftCode, setGiftCode] = useState('');
+  const [giftAmount, setGiftAmount] = useState('');
   const [saleNotes, setSaleNotes] = useState<string>('');
   /* removed unused state: showMixedPaymentModal */
   const [mixedPaymentDetails, setMixedPaymentDetails] = useState({
@@ -217,9 +220,11 @@ const SalesPage: React.FC = () => {
     // Hard guard: block concurrent submissions even if React state hasn't updated yet
     if (isProcessingRef.current) return;
 
+    const giftValue = giftCode.trim() ? Number(giftAmount) : 0;
+    if (!Number.isFinite(giftValue) || giftValue < 0 || giftValue > getTotalAmount() || (giftCode.trim() && giftValue <= 0)) { addToast('Revisa el código y el monto de la gift card.', 'error'); return; }
     // Validate MIXTO payment totals before submitting
     if (paymentType === 'MIXTO') {
-      const expectedTotal = getTotalAmount();
+      const expectedTotal = getTotalAmount() - giftValue;
       const mixedSum =
         (mixedPaymentDetails.efectivo || 0) +
         (mixedPaymentDetails.qr || 0) +
@@ -250,7 +255,18 @@ const SalesPage: React.FC = () => {
       // Pass paymentType, discountAmount, paymentDetails, and notes to createSale
       const clientRequestId = clientRequestIdRef.current ?? crypto.randomUUID();
       clientRequestIdRef.current = clientRequestId;
-      await createSale(items, activeBranch.id, user.id, paymentType, discountAmount, paymentDetails, saleNotes, saleChannel, selectedCustomer?.id || null, clientRequestId);
+      if (giftValue > 0) {
+        const remainder = Math.max(0, getTotalAmount() - giftValue);
+        const details = paymentType === 'MIXTO' ? mixedPaymentDetails : {
+          efectivo: paymentType === 'EFECTIVO' ? remainder : 0, qr: paymentType === 'QR' ? remainder : 0, tarjeta: paymentType === 'TARJETA' ? remainder : 0,
+        };
+        const { error } = await supabase.rpc('gift_card_create_sale', { p_branch_id: activeBranch.id, p_user_id: user.id, p_items: items, p_discount_amount: discountAmount, p_payment_details: details, p_notes: saleNotes, p_sale_channel: saleChannel, p_customer_id: selectedCustomer?.id || null, p_client_request_id: clientRequestId, p_code: giftCode.trim(), p_gift_amount: giftValue });
+        if (error) throw error;
+        await loadSalesByBranch(activeBranch.id);
+      } else {
+        await createSale(items, activeBranch.id, user.id, paymentType, discountAmount, paymentDetails, saleNotes, saleChannel, selectedCustomer?.id || null, clientRequestId);
+      }
+      setGiftCode(''); setGiftAmount('');
       setCart([]);
       setDiscountAmount(0);
       setSaleNotes('');
@@ -390,6 +406,10 @@ const SalesPage: React.FC = () => {
 
         <PosCheckoutPanel
           cart={cart}
+          giftCode={giftCode}
+          giftAmount={giftAmount}
+          onGiftCodeChange={setGiftCode}
+          onGiftAmountChange={setGiftAmount}
           customer={selectedCustomer}
           onCustomerChange={setSelectedCustomer}
           onCreateCustomer={() => setCreateCustomerOpen(true)}
@@ -410,7 +430,7 @@ const SalesPage: React.FC = () => {
           onChannelChange={setSaleChannel}
           isProcessing={isProcessingSale}
           onCheckout={handleProcessSale}
-          onClear={() => { setCart([]); setDiscountAmount(0); setMixedPaymentDetails({ efectivo: 0, qr: 0, tarjeta: 0 }); setPaymentType('EFECTIVO'); setSaleNotes(''); setSaleChannel('TIENDA'); setSelectedCustomer(null); clientRequestIdRef.current = null; }}
+          onClear={() => { setGiftCode(''); setGiftAmount(''); setCart([]); setDiscountAmount(0); setMixedPaymentDetails({ efectivo: 0, qr: 0, tarjeta: 0 }); setPaymentType('EFECTIVO'); setSaleNotes(''); setSaleChannel('TIENDA'); setSelectedCustomer(null); clientRequestIdRef.current = null; }}
         />
       </div>
 

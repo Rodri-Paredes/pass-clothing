@@ -13,6 +13,10 @@ export type { PosPaymentType } from './PosPaymentSelector';
 
 interface Props {
   cart: PosCartItem[];
+  giftCode: string;
+  giftAmount: string;
+  onGiftCodeChange: (value: string) => void;
+  onGiftAmountChange: (value: string) => void;
   customer: Customer | null;
   onCustomerChange: (customer: Customer | null) => void;
   onCreateCustomer: () => void;
@@ -43,7 +47,9 @@ export default function PosCheckoutPanel(props: Props) {
   const [cashReceived, setCashReceived] = useState(0);
   const itemCount = props.cart.reduce((sum, item) => sum + item.quantity, 0);
   const mixedTotal = props.mixedPayment.efectivo + props.mixedPayment.qr + props.mixedPayment.tarjeta;
-  const mixedRemaining = props.total - mixedTotal;
+  const giftValue = props.giftCode.trim() ? Number(props.giftAmount) || 0 : 0;
+  const remaining = Math.max(0, props.total - giftValue);
+  const mixedRemaining = remaining - mixedTotal;
   const checkoutDisabled = props.cart.length === 0 || props.isProcessing || (props.paymentType === 'MIXTO' && Math.abs(mixedRemaining) > 0.01);
 
   useEffect(() => {
@@ -63,7 +69,8 @@ export default function PosCheckoutPanel(props: Props) {
       <PosCart items={props.cart} onQuantityChange={props.onQuantityChange} onRemove={props.onRemove}/>
       {props.cart.length > 0 && <>
         <PosSaleSummary discountAmount={props.discountAmount} onDiscountChange={props.onDiscountChange} productDiscount={props.productDiscount} subtotal={props.subtotal} total={props.total}/>
-        <PosPaymentSelector value={props.paymentType} onChange={props.onPaymentTypeChange} mixedPayment={props.mixedPayment} onMixedPaymentChange={props.onMixedPaymentChange} total={props.total} cashReceived={cashReceived} onCashReceivedChange={setCashReceived}/>
+        <div className="my-4 border border-surface-200 p-3"><label className="block text-xs font-semibold">Código gift card<input className="mt-2 w-full border p-2" value={props.giftCode} onChange={e=>props.onGiftCodeChange(e.target.value)} autoComplete="off" /></label>{props.giftCode.trim() && <label className="mt-2 block text-xs">Monto a canjear en Bs<input className="mt-1 w-full border p-2" type="number" min="0.01" step="0.01" value={props.giftAmount} onChange={e=>props.onGiftAmountChange(e.target.value)} /><span>Saldo a pagar {money(remaining)}. La tarjeta se valida al cobrar.</span></label>}</div>
+        <PosPaymentSelector value={props.paymentType} onChange={props.onPaymentTypeChange} mixedPayment={props.mixedPayment} onMixedPaymentChange={props.onMixedPaymentChange} total={remaining} cashReceived={cashReceived} onCashReceivedChange={setCashReceived}/>
         <details open className="border-t border-surface-200 py-3 text-sm"><summary className="cursor-pointer text-surface-600">Detalles de la venta</summary><div className="mt-3 grid grid-cols-2 gap-3"><select value={props.channel} onChange={event => props.onChannelChange(event.target.value as 'TIENDA' | 'WEB')} className="border border-surface-300 p-2 text-sm"><option value="TIENDA">Tienda</option><option value="WEB">Web</option></select><input value={props.notes} onChange={event => props.onNotesChange(event.target.value)} placeholder="Nota opcional" maxLength={200} className="border border-surface-300 p-2 text-sm"/></div></details>
       </>}
     </div>
