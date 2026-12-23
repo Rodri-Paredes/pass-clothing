@@ -511,6 +511,14 @@ const loadTotals = async () => {
         </div>
       </div>
 
+        <div className="mb-5 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm" aria-live="polite">
+          <p className="text-sm font-semibold text-gray-600">Total del día: ventas + ingresos manuales</p>
+          {isLoadingCashFlow ? <p className="mt-2 text-sm text-gray-500">Calculando ingresos...</p> : cashFlowData ? <>
+            <p className="mt-2 text-3xl font-bold text-gray-900">{formatCurrency(Number(cashFlowData.totalSales) + Number(cashFlowData.totalIncomes))}</p>
+            <p className="mt-1 text-sm text-gray-500">Ventas {formatCurrency(Number(cashFlowData.totalSales))} + ingresos manuales {formatCurrency(Number(cashFlowData.totalIncomes))}. Los egresos se muestran en el flujo de caja.</p>
+          </> : <p className="mt-2 text-sm text-gray-500">No se pudieron cargar los ingresos del día.</p>}
+        </div>
+
         {/* Dashboard Cards - Diseño Compacto y Mejorado */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 gap-3 sm:gap-4 mb-8">
           {/* Total Ventas */}
