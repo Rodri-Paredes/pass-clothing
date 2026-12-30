@@ -9,7 +9,8 @@ import {
   BarChart2,
   Zap,
 } from 'lucide-react';
-import { toBoliviaStartOfDay, toBoliviaEndOfDay } from '../lib/constants';
+import { getLocalDateString, toBoliviaStartOfDay, toBoliviaEndOfDay } from '../lib/constants';
+import { getCashFlowRange, type CashFlowRange } from '../services/monthlyCashFlowService';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from 'recharts';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -84,6 +85,26 @@ const DashboardPage: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [loadingCustomReport, setLoadingCustomReport] = useState(false);
+  const [cashFlow, setCashFlow] = useState<CashFlowRange | null>(null);
+  const [cashFlowError, setCashFlowError] = useState(false);
+  const today = getLocalDateString();
+  const [currentYear, currentMonth] = today.split('-').map(Number);
+  const cashStart = customDateRangeReport?.start_date || `${today.slice(0, 7)}-01`;
+  const cashEnd = customDateRangeReport?.end_date ||
+    `${today.slice(0, 7)}-${String(new Date(Date.UTC(currentYear, currentMonth, 0)).getUTCDate()).padStart(2, '0')}`;
+  const branchId = activeBranch?.id;
+
+  useEffect(() => {
+    if (!branchId) return;
+    let cancelled = false;
+    setCashFlow(null);
+    setCashFlowError(false);
+    getCashFlowRange(branchId, cashStart, cashEnd)
+      .then(result => { if (!cancelled) setCashFlow(result); })
+      .catch(() => { if (!cancelled) setCashFlowError(true); });
+    return () => { cancelled = true; };
+  }, [branchId, cashStart, cashEnd]);
+
 
   const getPresetRange = useCallback((key: string) => {
     const now = new Date();
@@ -319,6 +340,37 @@ const DashboardPage: React.FC = () => {
         />
       </div>
 
+      <Card padding="none" className="animate-in">
+        <div className="flex items-center gap-2 px-5 py-4 border-b border-surface-100">
+          <TrendingUp className="h-4 w-4 text-brand-600" />
+          <h3 className="font-semibold text-surface-900 text-sm">Efectivo y egresos</h3>
+          <Badge variant="primary" size="sm">{rangeLabel}</Badge>
+        </div>
+        <div className="p-5">
+          {cashFlowError ? <p className="text-sm text-red-600">No se pudo cargar el resumen de caja.</p> :
+            !cashFlow ? <p className="text-sm text-surface-500">Cargando resumen de caja...</p> :
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {[
+                    { label: 'Ingresos en efectivo', value: cashFlow.income },
+                    { label: 'Total egresos', value: cashFlow.totalExpenses },
+                    { label: 'Efectivo neto', value: cashFlow.net },
+                  ].map(item => (
+                    <div key={item.label} className="rounded-xl bg-surface-50 p-4">
+                      <p className="text-xs text-surface-600">{item.label}</p>
+                      <p className="text-xl font-bold text-surface-900">{fmtMoney(item.value)}</p>
+                    </div>
+                  ))}
+                </div>
+                {cashFlow.totalExpenses !== cashFlow.expenses && (
+                  <p className="mt-3 text-xs text-surface-600">
+                    El total incluye egresos de otros métodos. El efectivo neto descuenta los egresos en efectivo.
+                  </p>
+                )}
+              </>}
+        </div>
+      </Card>
+
       {/* Payment breakdown for the active period */}
       {activePeriodReport && (
         <Card padding="none" className="animate-in">
@@ -353,7 +405,7 @@ const DashboardPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { label: 'Efectivo', value: activePeriodReport.revenue_by_payment_type.efectivo, color: 'text-emerald-700', background: 'bg-emerald-50 border-emerald-100' },
+                { label: 'Ventas en efectivo', value: activePeriodReport.revenue_by_payment_type.efectivo, color: 'text-emerald-700', background: 'bg-emerald-50 border-emerald-100' },
                 { label: 'QR',       value: activePeriodReport.revenue_by_payment_type.qr,       color: 'text-blue-700',    background: 'bg-blue-50 border-blue-100' },
                 { label: 'Tarjeta',  value: activePeriodReport.revenue_by_payment_type.tarjeta,  color: 'text-pink-700',   background: 'bg-pink-50 border-pink-100' },
               ].map(payment => (
